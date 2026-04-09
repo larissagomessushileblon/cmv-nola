@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Custos & CMV — Cardápio e Bebidas</title>
+<style>
+  :root {
+    --bg: #0f0f13;
+    --surface: #1a1a24;
+    --surface2: #22222f;
+    --border: #2e2e42;
+    --accent: #c9a96e;
+    --accent2: #e8c98a;
+    --text: #e8e8f0;
+    --muted: #7a7a96;
+    --green: #4ade80;
+    --yellow: #facc15;
+    --orange: #fb923c;
+    --red: #f87171;
+    --pill-green: rgba(74,222,128,.15);
+    --pill-yellow: rgba(250,204,21,.15);
+    --pill-orange: rgba(251,146,60,.15);
+    --pill-red: rgba(248,113,113,.15);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+  /* ── HEADER ── */
+  header {
+    background: linear-gradient(135deg, #1a1a24 0%, #16161e 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 32px 40px 24px;
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 24px;
+    flex-wrap: wrap;
+  }
+  header h1 { font-size: 1.7rem; font-weight: 700; color: var(--accent2); letter-spacing: .5px; }
+  header p { color: var(--muted); font-size: .9rem; margin-top: 4px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: .78rem; color: var(--muted); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+
+  /* ── TABS ── */
+  nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 40px; display: flex; gap: 4px; }
+  .tab-btn {
+    padding: 14px 22px; font-size: .9rem; font-weight: 600; cursor: pointer;
+    background: none; border: none; color: var(--muted);
+    border-bottom: 2px solid transparent; transition: all .2s;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--accent2); border-bottom-color: var(--accent); }
+
+  /* ── CONTROLS ── */
+  .controls {
+    padding: 20px 40px; background: var(--surface);
+    display: flex; gap: 14px; flex-wrap: wrap; align-items: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .search-wrap { position: relative; flex: 1; min-width: 200px; max-width: 360px; }
+  .search-wrap input {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); padding: 9px 14px 9px 36px; border-radius: 8px; font-size: .88rem;
+    outline: none; transition: border-color .2s;
+  }
+  .search-wrap input:focus { border-color: var(--accent); }
+  .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 1rem; }
+  .filter-select {
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    padding: 9px 14px; border-radius: 8px; font-size: .88rem; outline: none; cursor: pointer;
+  }
+  .sort-btn {
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    padding: 9px 14px; border-radius: 8px; font-size: .82rem; cursor: pointer;
+    transition: all .2s; white-space: nowrap;
+  }
+  .sort-btn:hover { border-color: var(--accent); color: var(--accent2); }
+  .sort-btn.active { background: rgba(201,169,110,.12); border-color: var(--accent); color: var(--accent2); }
+
+  /* ── CONTENT ── */
+  .content { padding: 32px 40px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── SUMMARY CARDS ── */
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 30px; }
+  .summary-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .summary-card .label { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 6px; }
+  .summary-card .value { font-size: 1.5rem; font-weight: 700; color: var(--accent2); }
+  .summary-card .sub { font-size: .78rem; color: var(--muted); margin-top: 3px; }
+
+  /* ── GROUP SECTION ── */
+  .group-section { margin-bottom: 28px; }
+  .group-header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 18px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px 10px 0 0; cursor: pointer; user-select: none;
+  }
+  .group-header:hover { border-color: var(--accent); }
+  .group-title { font-size: .88rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--accent2); }
+  .group-count { font-size: .75rem; color: var(--muted); background: var(--surface2); padding: 2px 8px; border-radius: 20px; }
+  .group-avg { margin-left: auto; font-size: .8rem; color: var(--muted); }
+  .group-chevron { color: var(--muted); transition: transform .2s; font-size: .85rem; }
+  .group-section.collapsed .group-chevron { transform: rotate(-90deg); }
+  .group-section.collapsed .group-body { display: none; }
+
+  /* ── TABLE ── */
+  .group-body { overflow-x: auto; border: 1px solid var(--border); border-top: none; border-radius: 0 0 10px 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: .855rem; }
+  thead th {
+    background: var(--surface2); color: var(--muted); font-weight: 600;
+    text-transform: uppercase; font-size: .72rem; letter-spacing: .7px;
+    padding: 10px 16px; text-align: left; white-space: nowrap;
+    border-bottom: 1px solid var(--border);
+  }
+  thead th.num { text-align: right; }
+  tbody tr { transition: background .15s; }
+  tbody tr:hover { background: rgba(201,169,110,.05); }
+  tbody tr:not(:last-child) td { border-bottom: 1px solid rgba(46,46,66,.6); }
+  td { padding: 10px 16px; vertical-align: middle; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.produto-name { font-weight: 500; color: var(--text); max-width: 300px; }
+  td.base-col { color: var(--muted); font-size: .78rem; max-width: 240px; }
+  .no-data { color: var(--muted); font-style: italic; font-size: .8rem; }
+
+  /* ── CMV BADGE ── */
+  .cmv-badge {
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    font-size: .78rem; font-weight: 700; white-space: nowrap;
+  }
+  .cmv-green  { background: var(--pill-green);  color: var(--green); }
+  .cmv-yellow { background: var(--pill-yellow); color: var(--yellow); }
+  .cmv-orange { background: var(--pill-orange); color: var(--orange); }
+  .cmv-red    { background: var(--pill-red);    color: var(--red); }
+
+  /* ── CMV BAR ── */
+  .cmv-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .cmv-bar-bg { flex: 1; height: 6px; background: var(--border); border-radius: 3px; min-width: 60px; max-width: 120px; }
+  .cmv-bar-fill { height: 100%; border-radius: 3px; }
+
+  /* ── ALERT ITEMS (no-data rows) ── */
+  tr.missing { opacity: .55; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 600px) {
+    header, nav, .controls, .content { padding-left: 16px; padding-right: 16px; }
+    header h1 { font-size: 1.3rem; }
+    .hide-sm { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>📊 Custos & CMV — Cardápio e Bebidas</h1>
+    <p>Custo da Mercadoria Vendida por produto e subcategoria</p>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>≤ 25%</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div>25–35%</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--orange)"></div>35–50%</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div>> 50%</div>
+  </div>
+</header>
+
+<nav>
+  <button class="tab-btn active" onclick="switchTab('cardapio')">🍽️ Cardápio</button>
+  <button class="tab-btn" onclick="switchTab('bebidas')">🍷 Bebidas</button>
+</nav>
+
+<div class="controls">
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="Buscar produto..." oninput="applyFilters()">
+  </div>
+  <select class="filter-select" id="groupFilter" onchange="applyFilters()">
+    <option value="">Todos os grupos</option>
+  </select>
+  <select class="filter-select" id="cmvFilter" onchange="applyFilters()">
+    <option value="">Todos os CMV</option>
+    <option value="green">≤ 25% (ótimo)</option>
+    <option value="yellow">25–35% (bom)</option>
+    <option value="orange">35–50% (atenção)</option>
+    <option value="red">> 50% (crítico)</option>
+  </select>
+  <button class="sort-btn" id="sortBtn" onclick="toggleSort()">↕ Ordenar por CMV</button>
+</div>
+
+<div class="content">
+  <div id="tab-cardapio" class="tab-panel active"></div>
+  <div id="tab-bebidas" class="tab-panel"></div>
+</div>
+
+<script>
+const DATA = {"cardapio": {"ADICIONAIS": [{"produto": "ADD RISOTO", "preco": 8.0, "custo": 7.1, "cmv": 0.8875}, {"produto": "ADD MIX DE FOLHAS", "preco": 20.0, "custo": 7.16, "cmv": 0.358}, {"produto": "ADD ST PIERRE GRELHADO", "preco": 31.0, "custo": 11.06, "cmv": 0.3568}, {"produto": "ADD FETUCCINE", "preco": 8.0, "custo": 2.73, "cmv": 0.3412}, {"produto": "ADD ARROZ DE COCO", "preco": 7.0, "custo": 2.2, "cmv": 0.3143}, {"produto": "ADD OVO CAIPIRA", "preco": 6.0, "custo": 1.8, "cmv": 0.3}, {"produto": "ADD AZEITE TRUFADO", "preco": 9.0, "custo": 2.61, "cmv": 0.29}, {"produto": "ADD ISCAS DE CARNE", "preco": 34.0, "custo": 8.0, "cmv": 0.2353}, {"produto": "ADD TORRADA", "preco": 16.0, "custo": 3.29, "cmv": 0.2056}, {"produto": "ADD FRANGO GRELHADO", "preco": 19.0, "custo": 2.78, "cmv": 0.1463}, {"produto": "ADD PORCAO FALAFEL", "preco": 24.0, "custo": 2.9, "cmv": 0.1208}, {"produto": "ADD FRANGO DESFIADO CAIPIRA", "preco": 19.0, "custo": 1.8, "cmv": 0.0947}, {"produto": "ADD ABACATE", "preco": 10.0, "custo": 0.93, "cmv": 0.093}, {"produto": "ADD NACHOS", "preco": 9.0, "custo": 0.31, "cmv": 0.0344}], "ENTRADAS": [{"produto": "BURRATA DA CASA", "preco": 65.0, "custo": 23.76, "cmv": 0.3655}, {"produto": "CROCANTE DE BRIE C MEL E AMENDOAS", "preco": 45.0, "custo": 9.14, "cmv": 0.2031}, {"produto": "GRATINADO DE QUEIJO C ESPINAFRE", "preco": 40.0, "custo": 7.87, "cmv": 0.1968}, {"produto": "CROSTINI DE ATUM", "preco": 46.0, "custo": 8.9, "cmv": 0.1935}, {"produto": "CROQUETE DE CORDEIRO C CHIMICHURRI", "preco": 45.0, "custo": 7.31, "cmv": 0.1624}, {"produto": "QUEIJO COALHO AO FORNO", "preco": 37.0, "custo": 2.7, "cmv": 0.073}, {"produto": "NHOQUE CROCANTE", "preco": 42.0, "custo": 2.76, "cmv": 0.0657}, {"produto": "PASTEL DE BRIE COM MOLHO DE DAMASCO", "preco": 35.0, "custo": 1.5, "cmv": 0.0429}], "INFANTIL": [{"produto": "PRATO INFANTIL FRANGO", "preco": 40.0, "custo": 13.99, "cmv": 0.3498}, {"produto": "PRATO INFANTIL MIGNON", "preco": 44.0, "custo": 8.29, "cmv": 0.1884}], "LANCHES": [{"produto": "MIX DE FOLHAS", "preco": 21.0, "custo": 7.16, "cmv": 0.341}, {"produto": "OMELETE DE QUEIJO", "preco": 32.0, "custo": 6.19, "cmv": 0.1934}, {"produto": "BATATA FRITA NOLA", "preco": 23.0, "custo": 3.58, "cmv": 0.1557}, {"produto": "HOMUS TAHINE", "preco": 32.0, "custo": 4.5, "cmv": 0.1406}], "MASSAS": [{"produto": "MINI PENNE COM ISCA DE MIGNON", "preco": 75.0, "custo": 22.42, "cmv": 0.2989}, {"produto": "LASANHA A BOLONHESA", "preco": 71.0, "custo": 20.0, "cmv": 0.2817}, {"produto": "LASANHA VEGETARIANA", "preco": 64.0, "custo": 16.57, "cmv": 0.2589}, {"produto": "FETTUCINE C RAGU DE CORDEIRO", "preco": 74.0, "custo": 12.77, "cmv": 0.1726}], "PRATOS QUENTES": [{"produto": "ATUM SEMI CRU", "preco": 82.0, "custo": 32.62, "cmv": 0.3978}, {"produto": "STEAK CARBONARA", "preco": 93.0, "custo": 29.72, "cmv": 0.3196}, {"produto": "PICADINHO NOLA", "preco": 69.0, "custo": 19.3, "cmv": 0.2797}, {"produto": "ST PIERRE GRELHADO COM CROSTA DE SEMENTE", "preco": 75.0, "custo": 14.3, "cmv": 0.1907}, {"produto": "BURGUER NOLA", "preco": 65.0, "custo": 11.78, "cmv": 0.1812}, {"produto": "STROGONOFE DE MIGNON", "preco": 81.0, "custo": 12.87, "cmv": 0.1589}, {"produto": "FRANGO AO CURRY", "preco": 64.0, "custo": 6.92, "cmv": 0.1081}], "SALADAS": [{"produto": "STEAK TARTAR", "preco": 74.0, "custo": 34.36, "cmv": 0.4643}, {"produto": "TUNA POKE", "preco": 66.0, "custo": 22.44, "cmv": 0.34}, {"produto": "SALADA QUEIJO DE CABRA E ABOBORA", "preco": 61.0, "custo": 13.58, "cmv": 0.2226}, {"produto": "SALADA SALMAO AVOCADO", "preco": 67.0, "custo": 14.41, "cmv": 0.2151}, {"produto": "SALADA DE FRANGO GREGA", "preco": 67.0, "custo": 13.99, "cmv": 0.2088}, {"produto": "SALADA DE CUSCUZ", "preco": 60.0, "custo": 10.26, "cmv": 0.171}], "SOBREMESA": [{"produto": "BRIGADEIRO GOURMET TAKE AWAY", "preco": 25.0, "custo": 3.62, "cmv": 0.1448}, {"produto": "NAKED BROWNIE", "preco": 48.0, "custo": 20.83, "cmv": 0.434}, {"produto": "BOLO QUENTE CHOCOLATE E BRIGADEIRO DE FLOR DE SAL", "preco": 46.0, "custo": 10.86, "cmv": 0.2361}, {"produto": "CHEESECAKE DE BANANA C DOCE DE LEITE", "preco": 34.0, "custo": 5.82, "cmv": 0.1712}, {"produto": "MANGA GRELHADA C SORV DE COCO", "preco": 29.0, "custo": 4.66, "cmv": 0.1607}, {"produto": "SUFLE DE CHOCOLATE", "preco": 37.0, "custo": 5.7, "cmv": 0.1541}, {"produto": "MINI BRIGADEIRO EXEC", "preco": 6.0, "custo": 0.87, "cmv": 0.145}, {"produto": "BRIGADEIRO GOURMET", "preco": 26.0, "custo": 3.62, "cmv": 0.1392}, {"produto": "SORVETE 1 BOLA", "preco": 16.0, "custo": 2.12, "cmv": 0.1325}, {"produto": "TORTA COOKIE RECHEADA", "preco": 43.0, "custo": 5.5, "cmv": 0.1279}, {"produto": "ABACAXI GRELHADO", "preco": 16.0, "custo": 0.27, "cmv": 0.0169}]}, "bebidas": {"BEBIDA NAO ALCOOLICA": [{"produto": "LIMONETO", "preco": 13.0, "custo": 4.99, "cmv": 0.3838, "base": "1 lata (CX 12un / R$59,88)"}, {"produto": "AGUA TONICA ZERO", "preco": 11.0, "custo": 3.89, "cmv": 0.3536, "base": "1 garrafa (CX 12un / R$46,68)"}, {"produto": "GUARANA", "preco": 11.0, "custo": 3.85, "cmv": 0.35, "base": "1 lata (CX 12un / R$46,20)"}, {"produto": "COCA COLA", "preco": 11.0, "custo": 3.81, "cmv": 0.3464, "base": "1 lata (CX 12un / R$45,67)"}, {"produto": "COCA ZERO", "preco": 11.0, "custo": 3.81, "cmv": 0.3464, "base": "1 lata (CX 12un / R$45,67)"}, {"produto": "SPRITE", "preco": 11.0, "custo": 3.8, "cmv": 0.3455, "base": "1 lata (CX 12un / R$45,55)"}, {"produto": "GUARANA ZERO", "preco": 11.0, "custo": 3.17, "cmv": 0.2882, "base": "1 lata (CX 12un / R$37,99)"}, {"produto": "AGUA TONICA", "preco": 11.0, "custo": 2.92, "cmv": 0.2655, "base": "1 garrafa (CX 12un / R$35,06)"}, {"produto": "AGUA DE COCO", "preco": 20.0, "custo": 4.98, "cmv": 0.249, "base": "1 garrafa (CX 12un / R$59,76)"}, {"produto": "AGUA COM GAS", "preco": 9.0, "custo": 1.82, "cmv": 0.2022, "base": "1 garrafa (CX 12un / R$21,90)"}, {"produto": "AGUA SEM GAS", "preco": 9.0, "custo": 1.82, "cmv": 0.2022, "base": "1 garrafa (CX 12un / R$21,90)"}, {"produto": "MATE DA CASA", "preco": 12.0, "custo": 2.0, "cmv": 0.1667, "base": null}, {"produto": "MATE DA CASA COM 1 FRUTA", "preco": 15.0, "custo": 3.0, "cmv": 0.2, "base": "Sem mapeamento - verificar receita"}], "CAFE E CHA": [{"produto": "CAFE NEPAL", "preco": 12.0, "custo": 3.2, "cmv": 0.2667, "base": "1 cápsula Nepal (R$3,20/un)"}, {"produto": "CAFE CAPSULA NORMAL", "preco": 11.0, "custo": 1.8, "cmv": 0.1636, "base": "1 cápsula Brasil (R$1,80/un)"}, {"produto": "CAFE CAPSULA DESCAFEINADO", "preco": 11.0, "custo": 1.8, "cmv": 0.1636, "base": "1 cápsula descaf (R$1,80/un)"}, {"produto": "CAFE COM LEITE", "preco": 21.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "CAFE MAQUIATO", "preco": 16.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "CAFE DUPLO", "preco": 22.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}], "CAIPIS": [{"produto": "CAIPISAQUE MARACUJA", "preco": 29.0, "custo": 26.36, "cmv": 0.909, "base": null}, {"produto": "CAIPISAQUE CAJU", "preco": 29.0, "custo": 14.11, "cmv": 0.4865, "base": null}, {"produto": "CAIPI ABACAXI COM CAIPIM LIMAO", "preco": 33.0, "custo": 16.02, "cmv": 0.4854, "base": null}, {"produto": "CAIPISMIRNOF CAJU", "preco": 33.0, "custo": 16.02, "cmv": 0.4854, "base": null}, {"produto": "CAIPICACHACA LIMAO", "preco": 33.0, "custo": 16.02, "cmv": 0.4854, "base": null}, {"produto": "CAIPISAQUE LICHIA", "preco": 29.0, "custo": 13.42, "cmv": 0.4627, "base": null}, {"produto": "CAIPISAQUE LIMAO", "preco": 29.0, "custo": 13.42, "cmv": 0.4627, "base": null}, {"produto": "CAIPISMIRNOF MARACUJA", "preco": 33.0, "custo": 14.11, "cmv": 0.4275, "base": null}, {"produto": "CAIPI LICHIA", "preco": 33.0, "custo": 13.42, "cmv": 0.4066, "base": null}, {"produto": "CAIPISMIRNOF LIMAO", "preco": 33.0, "custo": 13.42, "cmv": 0.4066, "base": null}, {"produto": "CAIPISMIRNOF TANGERINA", "preco": 33.0, "custo": 13.42, "cmv": 0.4066, "base": null}, {"produto": "CAIPICACHACA TANGERINA", "preco": 33.0, "custo": 13.42, "cmv": 0.4066, "base": null}, {"produto": "CAIPI MARACUJA LIMAO MANJERICAO", "preco": 33.0, "custo": 13.09, "cmv": 0.3966, "base": null}, {"produto": "CAIPISMIRNOF KIWI", "preco": 33.0, "custo": 13.09, "cmv": 0.3966, "base": null}, {"produto": "CAIPICACHACA MARACUJA", "preco": 33.0, "custo": 13.09, "cmv": 0.3966, "base": null}, {"produto": "CAIPIABSOLUT MARACUJA", "preco": 36.0, "custo": 14.11, "cmv": 0.3919, "base": null}, {"produto": "CAIPIABSOLUT TANGERINA", "preco": 36.0, "custo": 13.42, "cmv": 0.3727, "base": null}, {"produto": "CAIPIABSOLUT KIWI", "preco": 36.0, "custo": 13.09, "cmv": 0.3636, "base": null}, {"produto": "CAIPIABSOLUT LIMAO", "preco": 36.0, "custo": 13.09, "cmv": 0.3636, "base": null}, {"produto": "CAIPISAQUE TANGERINA", "preco": 29.0, "custo": 9.69, "cmv": 0.3343, "base": null}, {"produto": "CAIPI LIMA DA PERSIA E LIMAO SICILIANO COM ALECRIM", "preco": 33.0, "custo": 9.69, "cmv": 0.2937, "base": null}, {"produto": "CAIPICACHACA CAJU", "preco": 33.0, "custo": 9.69, "cmv": 0.2937, "base": null}, {"produto": "JARRA CAIPICACHACA LIMAO", "preco": 135.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "JARRA CAIPIABSOLUT LIMAO", "preco": 160.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "CAIPIABSOLUT MORANGO", "preco": 36.0, "custo": null, "cmv": null, "base": null}], "CERVEJA": [{"produto": "CHOPP HEINEKEN", "preco": 14.0, "custo": 6.25, "cmv": 0.4464, "base": "Copo 400ml (barril 50L / R$781,44)"}], "DOSES": [{"produto": "DOSE LIMONCELLO", "preco": 30.0, "custo": 11.25, "cmv": 0.375, "base": "Dose 50ml (R$157,49/700ml)"}, {"produto": "DOSE LICOR 43", "preco": 28.0, "custo": 9.82, "cmv": 0.3507, "base": "Dose 50ml (R$137,49/700ml)"}, {"produto": "DOSE RUM HAVANA 3 ANOS", "preco": 28.0, "custo": 5.71, "cmv": 0.2039, "base": "Dose 50ml (R$79,90/700ml)"}, {"produto": "DOSE CAMPARI", "preco": 16.0, "custo": 2.42, "cmv": 0.1512, "base": "Dose 50ml (R$48,26/998ml)"}, {"produto": "DOSE DE ABSOLUT", "preco": 28.0, "custo": 3.17, "cmv": 0.1132, "base": "Dose 50ml (R$63,35/1L)"}], "DRINKS": [{"produto": "GIN TONICA GORDON NOLA", "preco": 39.0, "custo": 9.05, "cmv": 0.2321, "base": null}, {"produto": "GINGER LEMONADE GORDON", "preco": 41.0, "custo": 9.05, "cmv": 0.2208, "base": null}, {"produto": "GINGER LEMONADE TANQUERAY", "preco": 45.0, "custo": 9.05, "cmv": 0.2012, "base": null}, {"produto": "MOJITOO", "preco": 36.0, "custo": 3.62, "cmv": 0.1006, "base": null}, {"produto": "NOLA SPRITZ", "preco": 37.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "BLOODY MARY ABSOLUT", "preco": 44.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "NEGRONI GIN TANQUERAY", "preco": 45.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "NEGRONI GIN GORDON", "preco": 40.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "DRINK DA SEREIA GORDON", "preco": 40.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "GIN TONICA TANQUERAY NOLA", "preco": 45.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "LIMOES ENGENHO CACHACA", "preco": 40.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "LIMOES ENGENHO SMIRNOFF", "preco": 36.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "CARAJILLO", "preco": 42.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "SEXY ROSE", "preco": 47.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "MOSCOW MULE SMIRNOFF", "preco": 41.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "MOSCOW MULE ABSOLUT", "preco": 46.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "DRY MARTINI TANQUERAY", "preco": 47.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "CLERICOT", "preco": 135.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "FITZ GERALD TANQUERAY", "preco": 45.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "GIN TONICA TANQUERAY", "preco": 45.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "FITZGERALD GORDON", "preco": 38.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "DRINK DA SEREIA TANQUERAY", "preco": 45.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "GIN TONICA GORDON NOLA", "preco": 41.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "DRINK COSMOPOLITAN", "preco": 38.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}], "ESPUMANTES": [{"produto": "TACA LA JOLIE ROSE", "preco": 38.0, "custo": 13.42, "cmv": 0.3532, "base": "Taça 150ml (garrafa R$67,12 / 5 taças)"}, {"produto": "BEVITTO BRUT BRANCO", "preco": 189.0, "custo": 65.33, "cmv": 0.3457, "base": "Garrafa inteira (R$65,33)"}, {"produto": "TACA BEVITTO BRUT BRANCO", "preco": 42.0, "custo": 13.07, "cmv": 0.3112, "base": "Taça 150ml (garrafa R$65,33 / 5 taças)"}], "SUCOS": [{"produto": "MELANCIA", "preco": 14.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "TOMATE TEMPERADO", "preco": 20.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "REFRESCANTE", "preco": 21.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "ABACAXI", "preco": 14.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "LARANJA", "preco": 14.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "LIMONADA SUICA", "preco": 14.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}, {"produto": "MARACUJA", "preco": 14.0, "custo": null, "cmv": null, "base": "Sem mapeamento - verificar receita"}], "VINHO BRANCO": [{"produto": "CHABLIS DOMAINE RACE", "preco": 350.0, "custo": 147.2, "cmv": 0.4206, "base": "Garrafa inteira (R$147,20)"}, {"produto": "CHARDONNAY SANTA ALEGRA", "preco": 162.0, "custo": 93.19, "cmv": 0.5752, "base": "Garrafa inteira (R$93,19)"}, {"produto": "DON ABEL QUERO QUERO CHARDONNAY 2024", "preco": 179.0, "custo": 98.0, "cmv": 0.5475, "base": "Garrafa inteira (R$98,00)"}, {"produto": "HUMBERTO CANALE DENARIO SAUV", "preco": 189.0, "custo": 93.2, "cmv": 0.4931, "base": "Garrafa inteira (R$93,20)"}, {"produto": "JOAO PIRES PENINSULA", "preco": 170.0, "custo": 74.1, "cmv": 0.4359, "base": "Garrafa inteira (R$74,10)"}, {"produto": "PINOT GRIGIO DELLE VENEZIE", "preco": 189.0, "custo": 42.4, "cmv": 0.2243, "base": "Garrafa inteira (R$42,40)"}, {"produto": "TACA BIZARRA EXTRAVAGANZA NARANJA", "preco": 36.0, "custo": 21.65, "cmv": 0.6014, "base": "Taça 150ml (garrafa R$108,25 / 5 taças)"}, {"produto": "TACA HUMBERTO CANALE DENARIO SAUV", "preco": 38.0, "custo": 18.64, "cmv": 0.4905, "base": "Taça 150ml (garrafa R$93,20 / 5 taças)"}, {"produto": "TACA VB DELLE VENEZIE", "preco": 38.0, "custo": 8.48, "cmv": 0.2232, "base": "Taça 150ml (garrafa R$42,40 / 5 taças)"}, {"produto": "TACA VB SANTA ALEGRA", "preco": 36.0, "custo": 18.64, "cmv": 0.5178, "base": "Taça 150ml (garrafa R$93,19 / 5 taças)"}], "VINHO ROSE": [{"produto": "KLEINKLOOF ROSE GF", "preco": 178.0, "custo": 91.86, "cmv": 0.5161, "base": "Garrafa inteira (R$91,86)"}, {"produto": "TACA KLEINKOOF", "preco": 39.0, "custo": 18.37, "cmv": 0.471, "base": "Taça 150ml (garrafa R$91,86 / 5 taças)"}, {"produto": "TACA ROSELINE PROVENCE", "preco": 40.0, "custo": 19.73, "cmv": 0.4932, "base": "Taça 150ml (garrafa R$98,66 / 5 taças)"}], "VINHO TINTO": [{"produto": "ARES DE MEDEIROS ALENTEJO", "preco": 190.0, "custo": 89.33, "cmv": 0.4702, "base": "Garrafa inteira (R$89,33)"}, {"produto": "CAPARZO SANGIOVESE", "preco": 189.0, "custo": 113.33, "cmv": 0.5996, "base": "Garrafa inteira (R$113,33)"}, {"produto": "CARMENERE NATURA", "preco": 145.0, "custo": 45.74, "cmv": 0.3154, "base": "Garrafa inteira (R$45,74)"}, {"produto": "CRUZ ALTA MALBEC", "preco": 170.0, "custo": 77.73, "cmv": 0.4572, "base": "Garrafa inteira (R$77,73)"}, {"produto": "GF AFRICAN HERITAGE CABERNET SAUV", "preco": 160.0, "custo": 53.2, "cmv": 0.3325, "base": "Garrafa inteira (R$53,20)"}, {"produto": "PINOT NOIR ESCORIHUELA GASCON 2022", "preco": 182.0, "custo": 100.3, "cmv": 0.5511, "base": "Garrafa inteira (R$100,30)"}, {"produto": "PRIMITIVO BURDIZZO", "preco": 185.0, "custo": 106.53, "cmv": 0.5758, "base": "Garrafa inteira (R$106,53)"}, {"produto": "TACA PRIMITIVO BURDIZZO", "preco": 40.0, "custo": 21.31, "cmv": 0.5327, "base": "Taça 150ml (garrafa R$106,53 / 5 taças)"}, {"produto": "TACA VT CAPARZO SANGIOVESE", "preco": 40.0, "custo": 22.67, "cmv": 0.5668, "base": "Taça 150ml (garrafa R$113,33 / 5 taças)"}, {"produto": "TACA VT CARMENERE NATURA", "preco": 32.0, "custo": 9.15, "cmv": 0.2859, "base": "Taça 150ml (garrafa R$45,74 / 5 taças)"}, {"produto": "TACA VT CRUZ ALTA MALBEC", "preco": 36.0, "custo": 15.55, "cmv": 0.4319, "base": "Taça 150ml (garrafa R$77,73 / 5 taças)"}]}};
+
+let currentTab = 'cardapio';
+let sortAsc = null; // null = original, true = asc, false = desc
+
+function cmvClass(v) {
+  if (v === null) return '';
+  if (v <= 0.25) return 'cmv-green';
+  if (v <= 0.35) return 'cmv-yellow';
+  if (v <= 0.50) return 'cmv-orange';
+  return 'cmv-red';
+}
+function cmvColor(v) {
+  if (v === null) return '#555';
+  if (v <= 0.25) return 'var(--green)';
+  if (v <= 0.35) return 'var(--yellow)';
+  if (v <= 0.50) return 'var(--orange)';
+  return 'var(--red)';
+}
+function fmt(v, prefix='R$ ') { return v === null ? '—' : prefix + v.toFixed(2).replace('.',','); }
+function fmtPct(v) { return v === null ? '—' : (v*100).toFixed(1) + '%'; }
+
+function buildSummary(groups) {
+  let total = 0, withCmv = 0, sumCmv = 0, missing = 0;
+  let critical = 0;
+  Object.values(groups).forEach(items => {
+    items.forEach(r => {
+      total++;
+      if (r.cmv !== null) { withCmv++; sumCmv += r.cmv; if(r.cmv > 0.5) critical++; }
+      else missing++;
+    });
+  });
+  const avg = withCmv ? sumCmv/withCmv : null;
+  return `<div class="summary-grid">
+    <div class="summary-card"><div class="label">Total Produtos</div><div class="value">${total}</div><div class="sub">itens no cardápio</div></div>
+    <div class="summary-card"><div class="label">CMV Médio</div><div class="value" style="color:${cmvColor(avg)}">${avg ? fmtPct(avg) : '—'}</div><div class="sub">dos produtos mapeados</div></div>
+    <div class="summary-card"><div class="label">CMV Crítico (>50%)</div><div class="value" style="color:var(--red)">${critical}</div><div class="sub">produtos acima de 50%</div></div>
+    <div class="summary-card"><div class="label">Sem Mapeamento</div><div class="value" style="color:var(--muted)">${missing}</div><div class="sub">custo a verificar</div></div>
+  </div>`;
+}
+
+function buildPanel(tabKey) {
+  const groups = DATA[tabKey];
+  const hasBase = tabKey === 'bebidas';
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const grpFilter = document.getElementById('groupFilter').value;
+  const cmvF = document.getElementById('cmvFilter').value;
+
+  let html = buildSummary(groups);
+
+  Object.entries(groups).forEach(([grp, items]) => {
+    if (grpFilter && grpFilter !== grp) return;
+
+    let rows = items.filter(r => {
+      if (search && !r.produto.toLowerCase().includes(search)) return false;
+      if (cmvF) {
+        const v = r.cmv;
+        if (cmvF === 'green'  && !(v !== null && v <= 0.25)) return false;
+        if (cmvF === 'yellow' && !(v !== null && v > 0.25 && v <= 0.35)) return false;
+        if (cmvF === 'orange' && !(v !== null && v > 0.35 && v <= 0.50)) return false;
+        if (cmvF === 'red'    && !(v !== null && v > 0.50)) return false;
+      }
+      return true;
+    });
+
+    if (sortAsc !== null) {
+      rows = [...rows].sort((a,b) => {
+        const av = a.cmv ?? (sortAsc ? Infinity : -Infinity);
+        const bv = b.cmv ?? (sortAsc ? Infinity : -Infinity);
+        return sortAsc ? av - bv : bv - av;
+      });
+    }
+
+    if (rows.length === 0) return;
+
+    const validCmv = rows.filter(r => r.cmv !== null);
+    const avgGrp = validCmv.length ? validCmv.reduce((s,r)=>s+r.cmv,0)/validCmv.length : null;
+
+    html += `<div class="group-section" id="grp-${tabKey}-${grp.replace(/\s/g,'_')}">
+      <div class="group-header" onclick="toggleGroup(this)">
+        <span class="group-chevron">▼</span>
+        <span class="group-title">${grp}</span>
+        <span class="group-count">${rows.length} itens</span>
+        <span class="group-avg">${avgGrp ? 'CMV médio: <b style="color:'+cmvColor(avgGrp)+'">' + fmtPct(avgGrp) + '</b>' : ''}</span>
+      </div>
+      <div class="group-body">
+        <table>
+          <thead><tr>
+            <th>Produto</th>
+            <th class="num">Preço Venda</th>
+            <th class="num">Custo</th>
+            <th class="num">CMV%</th>
+            <th class="hide-sm">Visual</th>
+            ${hasBase ? '<th class="hide-sm">Base de Cálculo</th>' : ''}
+          </tr></thead>
+          <tbody>`;
+
+    rows.forEach(r => {
+      const cls = cmvClass(r.cmv);
+      const pct = r.cmv !== null ? Math.min(r.cmv * 100, 100) : 0;
+      const isMissing = r.custo === null;
+      html += `<tr class="${isMissing ? 'missing' : ''}">
+        <td class="produto-name">${r.produto}</td>
+        <td class="num">${fmt(r.preco)}</td>
+        <td class="num">${fmt(r.custo)}</td>
+        <td class="num">${r.cmv !== null ? `<span class="cmv-badge ${cls}">${fmtPct(r.cmv)}</span>` : `<span class="no-data">verificar</span>`}</td>
+        <td class="hide-sm">
+          ${r.cmv !== null ? `<div class="cmv-bar-wrap"><div class="cmv-bar-bg"><div class="cmv-bar-fill" style="width:${pct}%;background:${cmvColor(r.cmv)}"></div></div></div>` : ''}
+        </td>
+        ${hasBase ? `<td class="base-col hide-sm">${r.base || ''}</td>` : ''}
+      </tr>`;
+    });
+
+    html += `</tbody></table></div></div>`;
+  });
+
+  document.getElementById('tab-' + tabKey).innerHTML = html;
+}
+
+function populateGroupFilter() {
+  const sel = document.getElementById('groupFilter');
+  const grps = Object.keys(DATA[currentTab]);
+  sel.innerHTML = '<option value="">Todos os grupos</option>' + grps.map(g => `<option value="${g}">${g}</option>`).join('');
+}
+
+function applyFilters() {
+  buildPanel(currentTab);
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', ['cardapio','bebidas'][i] === tab));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('searchInput').value = '';
+  document.getElementById('cmvFilter').value = '';
+  sortAsc = null;
+  document.getElementById('sortBtn').classList.remove('active');
+  populateGroupFilter();
+  buildPanel(tab);
+}
+
+function toggleSort() {
+  if (sortAsc === null) sortAsc = true;
+  else if (sortAsc === true) sortAsc = false;
+  else sortAsc = null;
+  const btn = document.getElementById('sortBtn');
+  if (sortAsc === null) { btn.textContent = '↕ Ordenar por CMV'; btn.classList.remove('active'); }
+  else if (sortAsc) { btn.textContent = '↑ CMV Crescente'; btn.classList.add('active'); }
+  else { btn.textContent = '↓ CMV Decrescente'; btn.classList.add('active'); }
+  buildPanel(currentTab);
+}
+
+function toggleGroup(header) {
+  header.closest('.group-section').classList.toggle('collapsed');
+}
+
+// Init
+populateGroupFilter();
+buildPanel('cardapio');
+</script>
+</body>
+</html>
